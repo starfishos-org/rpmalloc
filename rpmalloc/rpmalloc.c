@@ -208,8 +208,6 @@ madvise(caddr_t, size_t, int);
 
 #if defined(_MSC_VER)
 #define rpmalloc_assume(cond) __assume(cond)
-#elif defined(__clang__) && __has_builtin(__builtin_assume)
-#define rpmalloc_assume(cond) __builtin_assume(cond)
 #elif defined(__GNUC__)
 #define rpmalloc_assume(cond)           \
 	do {                                \
@@ -567,39 +565,35 @@ heap_allocate(int first_class);
 static void
 heap_page_free_decommit(heap_t* heap, uint32_t page_type, uint32_t page_retain_count);
 
-//! Fast thread ID
 static inline uintptr_t
 get_thread_id(void) {
 #if defined(_WIN32)
 	return (uintptr_t)((void*)NtCurrentTeb());
-#elif !defined(__APPLE__) && !defined(__CYGWIN__) &&                                                \
-    ((defined(__clang__) && (__clang_major__ >= 7)) || ((defined(__GNUC__) && (__GNUC__ >= 5)))) && \
-    (defined(__aarch64__) || defined(__x86_64__))  // Unsure of other archs, needs testing
-	void* thp = __builtin_thread_pointer();
-	return (uintptr_t)thp;
-#else
+#elif (defined(__GNUC__) || defined(__clang__)) && !defined(__CYGWIN__)
 	uintptr_t tid;
-#if defined(__i386__)
-	__asm__("movl %%gs:0, %0" : "=r"(tid) : :);
-#elif defined(__x86_64__)
-#if defined(__MACH__)
-	__asm__("movq %%gs:0, %0" : "=r"(tid) : :);
-#else
-	__asm__("movq %%fs:0, %0" : "=r"(tid) : :);
-#endif
-#elif defined(__arm__)
-	__asm__ volatile("mrc p15, 0, %0, c13, c0, 3" : "=r"(tid));
-#elif defined(__aarch64__)
-#if defined(__MACH__)
+#  if defined(__i386__)
+	__asm__("movl %%gs:0, %0" : "=r" (tid) : : );
+#  elif defined(__x86_64__)
+#    if defined(__MACH__)
+	__asm__("movq %%gs:0, %0" : "=r" (tid) : : );
+#    else
+	__asm__("movq %%fs:0, %0" : "=r" (tid) : : );
+#    endif
+#  elif defined(__arm__)
+	__asm__ volatile ("mrc p15, 0, %0, c13, c0, 3" : "=r" (tid));
+#  elif defined(__aarch64__)
+#    if defined(__MACH__)
 	// tpidr_el0 likely unused, always return 0 on iOS
-	__asm__ volatile("mrs %0, tpidrro_el0" : "=r"(tid));
-#else
-	__asm__ volatile("mrs %0, tpidr_el0" : "=r"(tid));
-#endif
-#else
-	tid = (uintptr_t)&global_thread_heap;
-#endif
+	__asm__ volatile ("mrs %0, tpidrro_el0" : "=r" (tid));
+#    else
+	__asm__ volatile ("mrs %0, tpidr_el0" : "=r" (tid));
+#    endif
+#  else
+#    error This platform needs implementation of get_thread_id()
+#  endif
 	return tid;
+#else
+#    error This platform needs implementation of get_thread_id()
 #endif
 }
 
