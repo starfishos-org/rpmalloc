@@ -24,7 +24,7 @@
 #ifdef _CHCORE_
 
 #include <chcore/defs.h>
-extern int memory_malloc_type;
+__attribute__((visibility("default"))) int memory_malloc_type = MALLOC_TYPE_DEFAULT;
 
 #endif
 

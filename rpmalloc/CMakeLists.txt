@@ -11,6 +11,8 @@ target_include_directories(rpmalloc-static PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(rpmalloc-shared PRIVATE ENABLE_DYNAMIC_LINK=1)
 target_compile_definitions(rpmalloc-static PRIVATE ENABLE_DYNAMIC_LINK=0)
 
+target_compile_options(rpmalloc-shared PRIVATE -fPIE -fPIC)
+
 message(STATUS "OS: ${OS}")
 
 target_compile_definitions(rpmalloc-shared PRIVATE "_${OS}_")
