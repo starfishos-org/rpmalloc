@@ -21,6 +21,13 @@
 #include <stdint.h>
 #include <stdatomic.h>
 
+#ifdef _CHCORE_
+
+#include <chcore/defs.h>
+extern int memory_malloc_type;
+
+#endif
+
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-macros"
 #pragma clang diagnostic ignored "-Wunused-function"
@@ -716,6 +723,13 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 	    VirtualAlloc(0, map_size, (os_huge_pages ? MEM_LARGE_PAGES : 0) | MEM_RESERVE | do_commit, PAGE_READWRITE);
 #else
 	int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_UNINITIALIZED;
+#ifdef _CHCORE_
+	if (memory_malloc_type == MALLOC_TYPE_SHARED)
+		flags |= MAP_FLAG_SHARED;
+	else if (memory_malloc_type == MALLOC_TYPE_PRIVATE)
+		flags |= MAP_FLAG_PRIVATE;
+	// printf("memory_malloc_type: %d size %lu flags %d\n", memory_malloc_type, size, flags);
+#endif
 #if defined(__APPLE__) && !TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
 	int fd = (int)VM_MAKE_TAG(240U);
 	if (os_huge_pages)
