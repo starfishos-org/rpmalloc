@@ -13,8 +13,6 @@ target_compile_definitions(rpmalloc-static PRIVATE ENABLE_DYNAMIC_LINK=0)
 
 target_compile_options(rpmalloc-shared PRIVATE -fPIE -fPIC)
 
-message(STATUS "OS: ${OS}")
-
 target_compile_definitions(rpmalloc-shared PRIVATE "_${OS}_")
 target_compile_definitions(rpmalloc-static PRIVATE "_${OS}_")
 
