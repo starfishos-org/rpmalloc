@@ -24,7 +24,7 @@
 #ifdef _CHCORE_
 
 #include <chcore/defs.h>
-__attribute__((visibility("default"))) int memory_malloc_type = MALLOC_TYPE_DEFAULT;
+__attribute__((visibility("default"))) int global_memory_malloc_type = MALLOC_TYPE_DEFAULT;
 
 #endif
 
@@ -724,11 +724,15 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 #else
 	int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_UNINITIALIZED;
 #ifdef _CHCORE_
-	if (memory_malloc_type == MALLOC_TYPE_SHARED)
+	if (global_memory_malloc_type == MALLOC_TYPE_SHARED) {
 		flags |= MAP_FLAG_SHARED;
-	else if (memory_malloc_type == MALLOC_TYPE_PRIVATE)
+		// printf("process %d mmap shared memory size %lu\n", getpid(), size);
+	} else if (global_memory_malloc_type == MALLOC_TYPE_PRIVATE) {
 		flags |= MAP_FLAG_PRIVATE;
-	// printf("memory_malloc_type: %d size %lu flags %d\n", memory_malloc_type, size, flags);
+		// printf("process %d mmap private memory size %lu\n", getpid(), size);
+	} else {
+		// printf("process %d mmap default memory size %lu\n", getpid(), size);
+	}
 #endif
 #if defined(__APPLE__) && !TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
 	int fd = (int)VM_MAKE_TAG(240U);

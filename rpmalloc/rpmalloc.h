@@ -18,6 +18,8 @@
 extern "C" {
 #endif
 
+extern int global_memory_malloc_type;
+
 #define RPMALLOC_CACHE_LINE_SIZE 64
 #if defined(__clang__) || defined(__GNUC__)
 #define RPMALLOC_EXPORT __attribute__((visibility("default")))
